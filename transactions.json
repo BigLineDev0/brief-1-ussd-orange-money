@@ -1,0 +1,14 @@
+[
+    {
+        "type": "Tranferts",
+        "montant": 5000.0,
+        "destinataire": "788908977",
+        "date": "2026-01-14T09:44:28.761198"
+    },
+    {
+        "type": "Transferts",
+        "montant": 2000.0,
+        "destinataire": "778900067",
+        "date": "2026-01-14T09:47:40.581867"
+    }
+]
