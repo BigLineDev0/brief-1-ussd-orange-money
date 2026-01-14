@@ -1,21 +1,22 @@
-
 import json
 import os
 from datetime import datetime
 
 FICHIER = "compte.json"
 
-TRANSFERT ="transactions.json"
+TRANSFERT = "transactions.json"
 
-CODE_SECRET = 9900
+# ACHATS = "achats.json"
+
+# CODE_SECRET = 9900
 
 # Fonction pour afficher le contenu du fichier solde
 def charger_compte():
     if not os.path.exists(FICHIER):
-        compte = {"numero": "770000000", "solde": 10000.0}
+        compte = {"numero": "770000000", "solde": 10000.0, 'code_secret':9900}
         sauvegarder_compte(compte)
     try:
-        with open(FICHIER, 'r') as f:
+        with open(FICHIER, 'r', encoding="utf-8") as f:
             return json.load(f)
         
     except json.JSONDecodeError:
@@ -26,7 +27,7 @@ def charger_compte():
 # Fonction pour sauvegarder le solde dans le fichier JSON
 def sauvegarder_compte(compte):
     try:
-        with open(FICHIER, 'w') as f:
+        with open(FICHIER, 'w', encoding="utf-8") as f:
             json.dump(compte, f, indent=4)
 
     except json.JSONDecodeError:
@@ -38,6 +39,7 @@ def sauvegarder_compte(compte):
 
 # Fonction pour afficher le contenu du fichier
 def charger_transactions():
+    """ Fonction pour afficher le contenu du fichier"""
     if not os.path.exists(TRANSFERT):
         with open(TRANSFERT, 'w') as f:
             json.dump([], f)
@@ -46,7 +48,7 @@ def charger_transactions():
             return json.load(f)
         
     except json.JSONDecodeError:
-        print(f"Erreur : Le fichier '{FICHIER}' contient un JSON mal formaté.")
+        print(f"Erreur : Le fichier '{TRANSFERT}' contient un JSON mal formaté.")
 
     except FileNotFoundError:
         print("Desolé le fichier n'existe pas.")
@@ -64,13 +66,13 @@ def sauvegarder_transactions(transactions):
         print("Desolé le fichier n'existe pas.")
 
 # Fonction pour verifier le code secret 
-def verifier_code_secret():
+def verifier_code_secret(compte):
     tentatives = 0
     while tentatives < 3:
         try:
             code = int(input("Entrer votre code secret Orange Money : "))
 
-            if code == CODE_SECRET:
+            if code == compte['code_secret']:
                 return True
             else:
                 tentatives += 1
@@ -160,7 +162,7 @@ def saisir_numero():
 
 # Fonction pour consuler le solde
 def consuler_solde(compte):
-    if verifier_code_secret():
+    if verifier_code_secret(compte):
         print(f"Solde actuel : {compte['solde']} FCFA.")
         
         print("9. Accueil \n")
@@ -185,7 +187,7 @@ def effectuer_transfert(compte, transactions):
         
         if confirmer(f"Voulez-vous transférer {montant} FCFA au {numero} ?"):
 
-            if verifier_code_secret():
+            if verifier_code_secret(compte):
                 compte["solde"] -= montant
 
                 transactions.append({
@@ -218,7 +220,7 @@ def acheter_credit_mon_numero(compte):
         return
 
     if confirmer(f"Acheter {montant} FCFA de crédit ?"):
-        if verifier_code_secret():
+        if verifier_code_secret(compte):
             compte["solde"] -= montant
 
             sauvegarder_compte(compte)
@@ -228,7 +230,7 @@ def acheter_credit_mon_numero(compte):
         print("Opération annulée")
 
 
-# Fonction pour acheter credit pour un autre numéro
+# Fonction pour acheter crédit pour un autre numéro (Orange, kirene ou Promobile)
 def acheter_credit_autre_numero(compte):
    
     montant = saisir_montant("Montant crédit :")
@@ -239,7 +241,7 @@ def acheter_credit_autre_numero(compte):
         return
         
     if confirmer(f"Voulez-vous acheter {montant} de crédit pour le numéro {numero} ?"):
-        if verifier_code_secret():
+        if verifier_code_secret(compte):
 
             compte["solde"] -=montant
 
@@ -279,7 +281,7 @@ def forfait_1(compte):
         return
 
     if confirmer(f"Acheter {montant} FCFA de forfait ?"):
-        if verifier_code_secret():
+        if verifier_code_secret(compte):
             compte["solde"] -= montant
 
             sauvegarder_compte(compte)
@@ -297,7 +299,7 @@ def forfait_2(compte):
         return
 
     if confirmer(f"Acheter {montant} FCFA de forfait ?"):
-        if verifier_code_secret():
+        if verifier_code_secret(compte):
             compte["solde"] -= montant
 
             sauvegarder_compte()
@@ -315,7 +317,7 @@ def forfait_3(compte):
         return
 
     if confirmer(f"Acheter {montant} FCFA de forfait ?"):
-        if verifier_code_secret():
+        if verifier_code_secret(compte):
             compte["solde"] -= montant
 
             sauvegarder_compte()
@@ -351,8 +353,8 @@ def acheter_forfait(compte):
 
 # Fonction pour formater la date  
 def formater_date(date_iso):
-    date_obj = datetime.fromisoformat(date_iso)
-    return date_obj.strftime("%d/%m/%Y à %H:%M")
+    date_objet = datetime.fromisoformat(date_iso)
+    return date_objet.strftime("%d/%m/%Y à %H:%M")
 
 # Fonction pour afficher les transferts
 def afficher_transferts(transactions):
@@ -384,21 +386,26 @@ def annuler_dernier_transfert(compte, transactions):
 
     montant = dernier_transfert['montant']
     numero = dernier_transfert['destinataire']
-
+    
     # if dernier_transfert["type"] != "transfert":
     #     print("Dernière opération non annulable.")
     #     return
 
     if confirmer(f"Voulez-vous annuler le dernier transfer : {montant} FCFA vers {numero} ?"):
-        if verifier_code_secret():
+        if verifier_code_secret(compte):
             compte["solde"] += dernier_transfert['montant']
 
-            transactions.pop()
+            transactions.append({
+                "type": "Transferts Annulé",
+                "montant": montant,
+                "destinataire": numero,
+                "date": datetime.now().isoformat()
+            })
 
             sauvegarder_compte(compte)
             sauvegarder_transactions(transactions)
 
-            print(f"Transfert annulé : Montant {montant}. Nouveau solde : {compte['solde']} FCFA")
+            print(f"\nTransfert annulé : Montant {montant}. Nouveau solde : {compte['solde']} FCFA")
 
 # Fonction principale pour demarer le programme
 def main():
